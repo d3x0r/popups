@@ -65,7 +65,10 @@ export class Checkbox {
 		const input = document.createElement( "INPUT" );
 		input.id = id;
 		input.setAttribute( "type", "checkbox" );
-		input.className = suffixed( "checkOption", suffix ) + " rightJustify";
+		input.className = suffixed( "checkOption", suffix );
+
+		if( !opts.left ) input.classList.add( "rightJustify" );
+
 		input.checked = this.#initialValue;
 
 		const binder = document.createElement( "div" );
@@ -95,8 +98,13 @@ export class Checkbox {
 			this.#onChange.forEach( cb => cb() );
 		} );
 		form.appendChild( binder );
-		binder.appendChild( label );
-		binder.appendChild( input );
+		if( opts.left ) {
+			binder.appendChild( input );
+			binder.appendChild( label );
+		} else {
+			binder.appendChild( label );
+			binder.appendChild( input );
+		}
 
 		if( popupForm ) {
 			popupForm.on( "refresh", () => {
