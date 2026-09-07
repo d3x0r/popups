@@ -11,11 +11,14 @@ import { suffixed, joinSuffix } from "../core/suffix.js";
  * @property {string}        [suffix]
  * @property {boolean}       [noClick]   Disable dismiss-on-click.
  * @property {() => void}    [onClick]   Custom click handler invoked in addition to dismiss.
+ * @property {number}        [timeout]   Milliseconds before dismissal; zero disables it.
  */
 
 export class AlertForm extends Popup {
 	MsgDiv = document.createElement( "div" );
-	catcher = document.createElement( "div" );
+	catcher = document.createElement( "dialog" );
+	timeout = null;
+	defaultTimeout = 6000;
 
 	/**
 	 * @param {HTMLElement|Popup} [parent]
@@ -23,7 +26,7 @@ export class AlertForm extends Popup {
 	 */
 	constructor( parent, opts ) {
 		const suffix = joinSuffix( opts?.suffix, "alert" );
-		const catcher = document.createElement( "div" );
+		const catcher = document.createElement( "dialog" );
 		catcher.classList.add( "alert-catcher" );
 		const placer = document.createElement( "div" );
 		placer.classList.add( suffixed( "frameContainer", suffix ), "alert-form" );
@@ -33,22 +36,17 @@ export class AlertForm extends Popup {
 		placer.appendChild( content );
 		super( null, parent, { from: placer, suffix } );
 
-		this.MsgDiv.className = "alert-message";
+		this.defaultTimeout = opts?.timeout ?? 6000;
+		this.MsgDiv.className = "alert-message alert-content";
 		this.MsgDiv.setAttribute( "tabIndex", 0 );
 		content.appendChild( this.MsgDiv );
 		this.catcher = catcher;
-		this.MsgDiv.className += " alert-content";
-		content.appendChild( this.MsgDiv );
 
-		if( !opts || !opts.noClick ) {
-			this.divFrame.addEventListener( "click", () => { this.hide(); } );
-			this.catcher.addEventListener(  "click", () => { this.hide(); } );
-		}
-		if( opts && opts.onClick ) {
-			this.divFrame.addEventListener( "click", () => { opts.onClick(); } );
-			this.catcher.addEventListener(  "click", () => { opts.onClick(); } );
-		}
-		( parent || document.body ).appendChild( this.catcher );
+		this.catcher.addEventListener( "click", () => {
+			if( !opts?.noClick ) this.hide();
+			opts?.onClick?.();
+		} );
+		( parent?.divContent || parent || document.body ).appendChild( this.catcher );
 	}
 
 	remove() {
@@ -57,24 +55,30 @@ export class AlertForm extends Popup {
 	}
 
 	/** @param {string} [caption] */
-	show( caption ) {
+	show( caption, timeout = this.defaultTimeout ) {
 		if( "string" === typeof caption ) this.caption = caption;
-		this.catcher.style.display = "";
-		this.raise();
+		clearTimeout( this.timeout );
+		this.divFrame.style.display = "";
+		if( !this.catcher.open ) this.catcher.showModal();
 		super.show();
 		this.divFrame.focus();
 		this.center();
+		if( Number.isFinite( timeout ) && timeout > 0 )
+			this.timeout = setTimeout( () => this.hide(), timeout );
 	}
 
 	hide() {
-		this.catcher.style.display = "none";
+		clearTimeout( this.timeout );
+		this.timeout = null;
 		this.divFrame.style.display = "none";
+		if( this.catcher.open ) this.catcher.close();
+		this.on( "hide", this );
 		this.on( "close", this );
 	}
 
 	/** @param {string} val */
 	set caption( val ) {
-		if( this.MsgDiv ) this.MsgDiv.innerHTML = val;
+		if( this.MsgDiv ) this.MsgDiv.textContent = val;
 	}
 }
 
@@ -85,11 +89,13 @@ let alertForm = null;
  * Show the singleton alert with the given message. Creates the AlertForm on
  * first use.
  * @param {string} msg
+ * @param {AlertFormOptions|number} [opts] Options, or a timeout in milliseconds.
  * @returns {AlertForm}
  */
-export function Alert( msg ) {
-	if( !alertForm ) alertForm = new AlertForm();
+export function Alert( msg, opts ) {
+	const options = typeof opts === "object" ? opts : undefined;
+	if( !alertForm ) alertForm = new AlertForm( null, options );
 	alertForm.caption = msg;
-	alertForm.show();
+	alertForm.show( undefined, typeof opts === "number" ? opts : options?.timeout );
 	return alertForm;
 }
