@@ -1,11 +1,14 @@
 {
   "name": "@d3x0r/popups2",
-  "version": "2.0",
+  "version": "2.0.0",
   "description": "Simple popup windows using HTML controls.",
   "type": "module",
   "main": "popups.js",
   "module": "popups.js",
   "types": "popups.d.mts",
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": "./popups.js",
     "./core/*": "./core/*",
