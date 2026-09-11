@@ -21,11 +21,11 @@
  * @property {HTMLElement} parent
  */
 
-import { Events } from "../core/events.js";
+import { Control } from "../core/control.js";
 import { findEnclosingPopup } from "../core/popup-walk.js";
 import { suffixed, joinSuffix } from "../core/suffix.js";
 
-export class List extends Events {
+export class List extends Control {
 	selected = null;
 	groups = [];
 	itemOpens = false;
@@ -56,6 +56,9 @@ export class List extends Events {
 		this.parentList = parentList;
 		if( opts && opts.compare ) this.compare = opts.compare;
 	}
+
+	get el()      { return this.divTable; }
+	get control() { return this.divTable; }
 
 	push( group, toString_, opens ) {
 		let nextItem = null;

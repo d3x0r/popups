@@ -9,8 +9,9 @@ import { setValue, getInputValue } from "../core/value-binding.js";
 import { strings } from "../core/strings.js";
 import { createSimpleForm } from "../forms/simple-form.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class NameInput {
+export class NameInput extends Control {
 	#input;
 	#value;
 	#text;
@@ -26,6 +27,7 @@ export class NameInput {
 	 * @param {string}      text
 	 */
 	constructor( form, input, value, text ) {
+		super();
 		this.#input = input;
 		this.#value = value;
 		this.#text = text;
@@ -84,6 +86,9 @@ export class NameInput {
 
 	get value()      { return this.#textOutput.textContent; }
 	set value( val ) { this.#textOutput.textContent = val; }
+	get el()         { return this.#binder; }
+	get control()    { return this.#textOutput; }
+	get span()       { return this.#textLabel; }
 
 	reset() {
 		this.#input[this.#value] = this.#initialValue;
@@ -98,13 +103,6 @@ export class NameInput {
 				+ this.#input[this.#value];
 		}
 		return '';
-	}
-	set tooltip( val ) {
-		const tooltip = document.createElement( "span" );
-		tooltip.className = "tooltip-text";
-		tooltip.textContent = val;
-		this.#binder.appendChild( tooltip );
-		this.#binder.classList.add( "has-tooltip" );
 	}
 }
 

@@ -13,8 +13,9 @@ import { findEnclosingPopup } from "../core/popup-walk.js";
 import { registerControl } from "../core/registry.js";
 import { strings } from "../core/strings.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class SSNInput {
+export class SSNInput extends Control {
 	#input;
 	#value;
 	#initialValue;
@@ -22,6 +23,7 @@ export class SSNInput {
 	#control;
 
 	constructor( form, input, value ) {
+		super();
 		this.#input = input;
 		this.#value = value;
 
@@ -58,6 +60,8 @@ export class SSNInput {
 
 	get value()      { return this.#control.value; }
 	set value( val ) { this.#control.value = val; }
+	get el()         { return this.#binder; }
+	get control()    { return this.#control; }
 
 	reset() {
 		this.#input[this.#value] = this.#initialValue;

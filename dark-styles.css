@@ -663,6 +663,21 @@ div.mouseCatcher{
     margin: 1vh 0;
 }
 
+[class^="data-grid-filter-row"] {
+	background-color: #181818;
+}
+
+[class^="data-grid-filter-input"] {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 4em;
+	border: 1px solid #777;
+	border-radius: .2em;
+	padding: .2em .35em;
+	color: #fff;
+	background: #282828;
+}
+
 [class^="data-grid-header-sort"] {
 	float:right;
 }

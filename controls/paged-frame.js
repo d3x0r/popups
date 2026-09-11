@@ -4,7 +4,7 @@
  * Bundles PagedFrame, PageFramePages, and PageFramePage.
  */
 
-import { Events } from "../core/events.js";
+import { Control } from "../core/control.js";
 import { fillFromURL } from "../core/fill-from-url.js";
 import { suffixed, joinSuffix } from "../core/suffix.js";
 
@@ -15,7 +15,7 @@ import { suffixed, joinSuffix } from "../core/suffix.js";
  * @property {{title:string,url?:string}[]} [pages] Pages to create at construction.
  */
 
-export class PageFramePage {
+export class PageFramePage extends Control {
 	content = document.createElement( 'div' );
 	handle = document.createElement( 'div' );
 	/** @type {PageFramePages|null} */
@@ -28,6 +28,7 @@ export class PageFramePage {
 
 	/** @param {PagedFrame | PageFramePage} frame */
 	constructor( frame ) {
+		super();
 		if( frame instanceof PagedFrame ) {
 			this.#frame = frame;
 			this.content.className = suffixed( 'page-frame-page-container', frame.suffix );
@@ -55,14 +56,9 @@ export class PageFramePage {
 		}
 	}
 
-	/** @param {string} val */
-	set tooltip( val ) {
-		const tooltip = document.createElement( "span" );
-		tooltip.className = "tooltip-text";
-		tooltip.textContent = val;
-		this.handle.appendChild( tooltip );
-		this.handle.classList.add( "has-tooltip" );
-	}
+	get el()            { return this.content; }
+	get control()       { return this.handle; }
+	get tooltipTarget() { return this.handle; }
 
 	reset() {
 		if( this.pages ) for( const page of this.pages ) page.remove();
@@ -220,7 +216,7 @@ export class PageFramePages extends Array {
 	}
 }
 
-export class PagedFrame extends Events {
+export class PagedFrame extends Control {
 	frame = document.createElement( 'div' );
 	/** @type {PageFramePages|null} */
 	pages = null;
@@ -247,6 +243,9 @@ export class PagedFrame extends Events {
 		if( this.pages.length ) this.activate( this.pages[0] );
 		parent.appendChild( this.frame );
 	}
+
+	get el()      { return this.frame; }
+	get control() { return this.frame; }
 
 	empty() {
 		this.pages.forEach( page => { page.remove(); } );

@@ -9,8 +9,9 @@ import { registerControl } from "../core/registry.js";
 import { setValue, getInputValue } from "../core/value-binding.js";
 import { strings } from "../core/strings.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class RadioChoice {
+export class RadioChoice extends Control {
 	#o;
 	#field;
 	#text;
@@ -29,6 +30,7 @@ export class RadioChoice {
 	 * @param {boolean}     [left]     If true, label is placed to the right of the radio.
 	 */
 	constructor( form, o, field, text, groupName, left ) {
+		super();
 		this.#o = o;
 		this.#field = field;
 		this.#text = text;
@@ -110,13 +112,6 @@ export class RadioChoice {
 		return '';
 	}
 	get style() { return this.#binder.style; }
-	set tooltip( val ) {
-		const tooltip = document.createElement( "span" );
-		tooltip.className = "tooltip-text";
-		tooltip.textContent = val;
-		this.#binder.appendChild( tooltip );
-		this.#binder.classList.add( "has-tooltip" );
-	}
 }
 
 export class LeftRadioChoice extends RadioChoice {

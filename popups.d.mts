@@ -162,7 +162,7 @@ declare function makeNameInput(form: any, input: any, value: any, text: any): {
     reset(): void;
     changes(): any;
 };
-declare function makeTextInput(form: any, input: any, value: any, text: any, money: any, percent: any, number: any, suffix_: any): {
+declare function makeTextInput(form: any, input: any, value: any, text: any, ...args: (boolean | string | undefined | { money?: boolean; percent?: boolean; number?: boolean; suffix?: string; area?: boolean; placeholder?: string; change?: Function })[]): {
     on(event: any, param: any): void;
     readonly frame: HTMLDivElement;
     addEventListener(a: any, b: any): void;

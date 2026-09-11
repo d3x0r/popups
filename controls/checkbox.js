@@ -9,6 +9,7 @@ import { registerControl } from "../core/registry.js";
 import { setValue, getInputValue } from "../core/value-binding.js";
 import { strings } from "../core/strings.js";
 import { suffixed, joinSuffix } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
 /**
  * @typedef {object} CheckboxOptions
@@ -17,7 +18,7 @@ import { suffixed, joinSuffix } from "../core/suffix.js";
  * @property {Function} [change] Called after the bound field changes.
  */
 
-export class Checkbox {
+export class Checkbox extends Control {
 	#o;
 	#field;
 	#text;
@@ -35,6 +36,7 @@ export class Checkbox {
 	 * @param {CheckboxOptions} [opts]
 	 */
 	constructor( form, o, field, text, opts ) {
+		super();
 		this.#o = o;
 		this.#field = field;
 		this.#text = text;
@@ -174,13 +176,6 @@ export class Checkbox {
 
 	get style() { return this.#binder.style; }
 
-	set tooltip( val ) {
-		const tooltip = document.createElement( "span" );
-		tooltip.className = "tooltip-text";
-		tooltip.textContent = val;
-		this.#binder.appendChild( tooltip );
-		this.#binder.classList.add( "has-tooltip" );
-	}
 }
 
 registerControl( "makeCheckbox", Checkbox );

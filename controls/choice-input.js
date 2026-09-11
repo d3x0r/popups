@@ -19,8 +19,9 @@ import { registerControl } from "../core/registry.js";
 import { setValue, getInputValue } from "../core/value-binding.js";
 import { strings } from "../core/strings.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class ChoiceInput {
+export class ChoiceInput extends Control {
 	#input;
 	#value;
 	#text;
@@ -40,6 +41,7 @@ export class ChoiceInput {
 	 * @param {ChoiceInputOptions} [opts]
 	 */
 	constructor( form, input, value, choices, text, opts ) {
+		super();
 		this.#input = input;
 		this.#value = value;
 		this.#text = text;

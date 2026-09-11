@@ -5,7 +5,7 @@
  * "new row" at the bottom that materializes a row when the user starts typing.
  */
 
-import { Events } from "../core/events.js";
+import { Control } from "../core/control.js";
 import { findEnclosingPopup } from "../core/popup-walk.js";
 import { setValue, getInputValue, convertValue } from "../core/value-binding.js";
 import { utils } from "../core/utils.js";
@@ -42,6 +42,7 @@ import { Button } from "./button.js";
  * @property {string}              [suffix]
  * @property {boolean}             [edit]      If false, suppress the trailing new-row.
  * @property {boolean}             [noSort]
+ * @property {boolean}             [filter]    Show a per-column filter row above the header.
  * @property {(initial:any)=>any}  [onNewRow]  Returns the new row data when the sentinel row is activated.
  * @property {() => void}          [onCancel]
  */
@@ -75,6 +76,13 @@ export class DataGridCell {
 	get row()      { return this.#row; }
 	set row( val ) { this.#row = val; }
 	get cell()     { return this.#cell; }
+	get filterText() {
+		if( this.#cell.type?.options && this.list ) {
+			const selected = this.list.options[this.list.selectedIndex];
+			return selected ? selected.textContent : "";
+		}
+		return this.el.textContent || "";
+	}
 
 	/** @param {HTMLElement} el */
 	appendChild( el ) { this.el.appendChild( el ); }
@@ -153,7 +161,7 @@ export class DataGridRow {
 	}
 }
 
-export class DataGrid extends Events {
+export class DataGrid extends Control {
 	#initialValue = undefined;
 	#initialValues = undefined;
 	#suffix = '';
@@ -161,6 +169,7 @@ export class DataGrid extends Events {
 	#field = null;
 	#table = null;
 	#tableContainer = null;
+	#filterRow = null;
 	#header = null;
 	#opts = null;
 	#cells = [];
@@ -175,13 +184,10 @@ export class DataGrid extends Events {
 	get span()    { return null; }
 	get rows()    { return this.#rows; }
 	get suffix()  { return this.#suffix; }
-
-	set tooltip( val ) {
-		const tooltip = document.createElement( "span" );
-		tooltip.className = "tooltip-text";
-		tooltip.textContent = val;
-		this.#tableContainer.appendChild( tooltip );
-		this.#tableContainer.classList.add( "has-tooltip" );
+	get filters() {
+		return this.#cells
+			.filter( cell => cell.filterInput && cell.filterInput.value )
+			.map( cell => ( { index: cell.idx, name: cell.name, field: cell.field, value: cell.filterInput.value } ) );
 	}
 
 	hide() { this.#tableContainer.style.display = "none"; }
@@ -229,6 +235,11 @@ export class DataGrid extends Events {
 
 		this.#table = document.createElement( "table" );
 		this.#table.className = "data-grid-table" + this.#suffix;
+
+		if( this.#opts.filter ) {
+			this.#filterRow = this.#table.insertRow();
+			this.#filterRow.className = "data-grid-filter-row" + this.#suffix;
+		}
 
 		this.#header = this.#table.insertRow();
 		this.#header.className = "data-grid-header-row" + this.#suffix;
@@ -288,6 +299,7 @@ export class DataGrid extends Events {
 			const dataRow = this.#rows[v];
 			dataRow.cells.forEach( cell => { if( !cell.canEdit ) cell.refresh(); } );
 		}
+		this.applyFilter();
 	}
 
 	/**
@@ -321,6 +333,34 @@ export class DataGrid extends Events {
 		} );
 		if( !( "edit" in this.#opts ) || this.#opts.edit )
 			this.addRow( null, null );
+		this.applyFilter();
+	}
+
+	/**
+	 * Apply all populated column filters to the rows currently held by the grid.
+	 * Filters are case-insensitive substring matches against rendered cell text.
+	 * The editable new-row sentinel remains available while filtering.
+	 * @returns {number} Number of local data rows that match.
+	 */
+	applyFilter() {
+		const filters = this.filters.map( filter => ( {
+			...filter,
+			value: filter.value.trim().toLocaleLowerCase(),
+		} ) ).filter( filter => filter.value );
+		let matchedRows = 0;
+		for( const row of this.#rows ) {
+			if( !row.rowData ) {
+				row.el.hidden = false;
+				continue;
+			}
+			const match = filters.every( filter => {
+				const cell = row.cells[filter.index];
+				return cell && cell.filterText.toLocaleLowerCase().includes( filter.value );
+			} );
+			row.el.hidden = !match;
+			if( match ) matchedRows++;
+		}
+		return matchedRows;
 	}
 
 	/**
@@ -344,8 +384,32 @@ export class DataGrid extends Events {
 			sortText.textContent = '▬';
 		}
 
-		const cellDef = { el: cell, cellText, sortText, sort: false, idx: this.#cells.length, name, field: subField, className, type };
+		const cellDef = { el: cell, cellText, sortText, sort: false, idx: this.#cells.length, name, field: subField, className, type, filterInput: null };
 		const this_ = this;
+		if( this.#filterRow ) {
+			const filterCell = this.#filterRow.insertCell();
+			filterCell.className = this.#suffix + ( className || "" );
+			// Button/action columns do not expose row values worth filtering.
+			if( subField || ( type && type.hasOwnProperty( "toString" ) ) || type?.custom || type?.options ) {
+				const input = document.createElement( "input" );
+				input.type = "search";
+				input.className = "data-grid-filter-input" + this.#suffix;
+				input.placeholder = name;
+				input.setAttribute( "aria-label", "Filter " + name );
+				input.addEventListener( "input", () => {
+					const matchedRows = this_.applyFilter();
+					this_.on( "filter", {
+						grid: this_,
+						column: { index: cellDef.idx, name: cellDef.name, field: cellDef.field },
+						value: input.value,
+						filters: this_.filters,
+						matchedRows,
+					} );
+				} );
+				filterCell.appendChild( input );
+				cellDef.filterInput = input;
+			}
+		}
 
 		if( this.#cells.length ) {
 			if( sortText ) sortText.style.visibility = "hidden";
@@ -535,7 +599,7 @@ export class DataGrid extends Events {
 			}
 		}
 
-		const newTableRow = this.#table.insertRow( newRow ? this.#newRowIndex + 1 : -1 );
+		const newTableRow = this.#table.insertRow( newRow ? this.#header.rowIndex + this.#newRowIndex + 1 : -1 );
 		newTableRow.className = "data-grid-row" + this.#suffix;
 		const row = new DataGridRow( this, newRow, newTableRow, initialValue );
 		if( newRow ) {

@@ -9,8 +9,9 @@ import { setValue, getInputValue } from "../core/value-binding.js";
 import { utils } from "../core/utils.js";
 import { strings } from "../core/strings.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class TextField {
+export class TextField extends Control {
 	#input;
 	#value;
 	#text;
@@ -31,6 +32,7 @@ export class TextField {
 	 * @param {boolean}     [area]
 	 */
 	constructor( form, input, value, text, money, percent, area ) {
+		super();
 		this.#input = input;
 		this.#value = value;
 		this.#text = text;
@@ -99,6 +101,9 @@ export class TextField {
 
 	get textLabel() { return this.#label; }
 	get divFrame()  { return this.#binder; }
+	get el()        { return this.#binder; }
+	get control()   { return this.#control; }
+	get span()      { return this.#label; }
 
 	addEventListener( a, b ) { return this.#control.addEventListener( a, b ); }
 
@@ -132,13 +137,6 @@ export class TextField {
 				+ val;
 		}
 		return '';
-	}
-	set tooltip( val ) {
-		const tooltip = document.createElement( "span" );
-		tooltip.className = "tooltip-text";
-		tooltip.textContent = val;
-		this.#binder.appendChild( tooltip );
-		this.#binder.classList.add( "has-tooltip" );
 	}
 }
 

@@ -48,7 +48,7 @@ canned sort of common higher level controls that have a label and a value associ
 |        list | (parentList,toString) | Creates a list with a specified tostring method for elements.   |
 |        makeCheckbox | (form, o, text, field )  |  make a checkmark button, which is bound to object 'o' and member 'field'.  The title is shown next to the checkbox.  |
 |        makeNameInput | (form, o, text, field ) | make a static text display, with a button to click to edit the text   |
- |       makeTextInput |(form,o,field,text, money, percent, number, suffix_) |  make a text input with a lable next to it   |
+ |       makeTextInput |(form,o,field,text, [money, percent, number, suffix_, area], [options]) |  make a text input with a label next to it.  The positionals may be replaced or followed by an options object: `{ money, percent, number, suffix, area, placeholder, change }`.  `placeholder` shows while the field is empty.  |
 |        makeTextField |(form,o,field,text, money, percent)  | make a text display with a label next to it (like input but readonly)   |
  |       makeButton | (parentElement,text, callback, options) | adds a button; is 2 divs nested and styled.  Callback is called when the button is clicked/touched. see button options below... |
 |	setClass| (element.class) | Set a class in className |

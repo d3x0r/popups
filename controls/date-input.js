@@ -7,8 +7,9 @@ import { findEnclosingPopup } from "../core/popup-walk.js";
 import { registerControl } from "../core/registry.js";
 import { strings } from "../core/strings.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class DateInput {
+export class DateInput extends Control {
 	#input;
 	#value;
 	#text;
@@ -27,6 +28,7 @@ export class DateInput {
 	 * @param {string}      text
 	 */
 	constructor( form, input, value, text ) {
+		super();
 		this.#input = input;
 		this.#value = value;
 		this.#text = text;
@@ -70,6 +72,9 @@ export class DateInput {
 	}
 
 	addEventListener( a, b ) { return this.#control.addEventListener( a, b ); }
+	get el()                 { return this.#binder; }
+	get control()            { return this.#control; }
+	get span()               { return this.#label; }
 
 	get value()      { return this.#control.value; }
 	set value( val ) { this.#control.value = val; }

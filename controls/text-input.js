@@ -1,9 +1,14 @@
 /**
  * @fileoverview Text input. Constructor:
- * `new TextInput(form, input, value, text, money, percent, number, suffix_, area)`.
+ * `new TextInput(form, input, value, text, [money, percent, number, suffix_, area], [opts])`.
  *
  * Pass exactly one of `money` / `percent` / `number` for formatted modes;
  * otherwise the field is a plain text/textarea.
+ *
+ * The trailing positionals are the original signature and still work.  An
+ * options object may take their place, or follow them (any prefix of the
+ * positionals, then the object); a key in the object overrides the positional.
+ * Anything else in those positions is a type error and is reported.
  */
 
 import { findEnclosingPopup } from "../core/popup-walk.js";
@@ -12,8 +17,57 @@ import { setValue, getInputValue } from "../core/value-binding.js";
 import { utils } from "../core/utils.js";
 import { strings } from "../core/strings.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class TextInput {
+/**
+ * @typedef {object} TextInputOptions
+ * @property {boolean} [money]       Format as currency.
+ * @property {boolean} [percent]     Format as percent.
+ * @property {boolean} [number]      Constrain to numeric input.
+ * @property {string}  [suffix]      Extra class-name suffix.
+ * @property {boolean} [area]        Use <textarea> instead of <input>.
+ * @property {string}  [placeholder] Shown while the field is empty; use it for the
+ *                                   value the program falls back to when nothing is set.
+ * @property {Function} [change]     Called after the bound field changes.
+ */
+
+/** Positional parameters after `text`, in order, with the type each accepts. */
+const POSITIONALS = [
+	{ name: "money",   type: "boolean" },
+	{ name: "percent", type: "boolean" },
+	{ name: "number",  type: "boolean" },
+	{ name: "suffix",  type: "string"  },
+	{ name: "area",    type: "boolean" },
+];
+
+/**
+ * Resolve the trailing arguments into one options object.
+ * @param {any[]} args  Everything after `text`.
+ * @param {string} text Label, for error messages.
+ * @returns {TextInputOptions}
+ */
+function parseOptions( args, text ) {
+	const opts = {};
+	for( let n = 0; n < args.length; n++ ) {
+		const arg = args[n];
+		if( arg === undefined || arg === null ) continue;
+		if( typeof arg === "object" && !Array.isArray( arg ) ) {
+			if( n !== args.length - 1 )
+				throw new TypeError( `TextInput "${text}": options object must be the last argument` );
+			Object.assign( opts, arg );
+			break;
+		}
+		const slot = POSITIONALS[n];
+		if( !slot )
+			throw new TypeError( `TextInput "${text}": unexpected argument ${n + 4}: ${JSON.stringify( arg )}` );
+		if( typeof arg !== slot.type )
+			throw new TypeError( `TextInput "${text}": \`${slot.name}\` should be a ${slot.type}, got ${typeof arg}` );
+		opts[slot.name] = arg;
+	}
+	return opts;
+}
+
+export class TextInput extends Control {
 	#input;
 	#value;
 	#text;
@@ -31,23 +85,25 @@ export class TextInput {
 	 * @param {object}      input     Bound object.
 	 * @param {string}      value     Field name on `input`.
 	 * @param {string}      text      Label.
-	 * @param {boolean}     [money]   Format as currency.
-	 * @param {boolean}     [percent] Format as percent.
-	 * @param {boolean}     [number]  Constrain to numeric input.
-	 * @param {string}      [suffix_] Extra class-name suffix.
-	 * @param {boolean}     [area]    Use <textarea> instead of <input>.
+	 * @param {...(boolean|string|TextInputOptions)} args
+	 *        `money, percent, number, suffix_, area` positionally, and/or a
+	 *        {@link TextInputOptions} object last.
 	 */
-	constructor( form, input, value, text, money, percent, number, suffix_, area ) {
+	constructor( form, input, value, text, ...args ) {
+		super();
+		const opts = parseOptions( args, text );
+		const { money, percent, number, area, placeholder } = opts;
 		this.#input = input;
 		this.#value = value;
 		this.#text = text;
 		this.#money = money;
 		this.#percent = percent;
 		this.#number = number;
+		if( typeof opts.change === "function" ) this.#events.change = opts.change;
 
 		const popup = findEnclosingPopup( form );
 		this.#initialValue = getInputValue( input, value );
-		const suffix = ( popup ? popup.suffix : "" ) + ( suffix_ || '' );
+		const suffix = ( popup ? popup.suffix : "" ) + ( opts.suffix || '' );
 
 		const label = document.createElement( "SPAN" );
 		label.className = suffixed( "text-label", suffix );
@@ -58,6 +114,7 @@ export class TextInput {
 			: document.createElement( "INPUT" );
 		control.className = suffixed( "textInputOption", suffix ) + " rightJustify";
 		control.addEventListener( "click", () => control.select() );
+		if( placeholder !== undefined ) control.placeholder = String( placeholder );
 		if( number ) {
 			control.setAttribute( "pattern", "[0-9]*" );
 			control.setAttribute( "inputmode", "numeric" );
@@ -77,8 +134,8 @@ export class TextInput {
 			const val = getInputValue( input, value );
 			if( money )        control.value = utils.to$( val );
 			else if( percent ) control.value = utils.toP( val );
-			else if( number )  control.value = Number( val );
-			else               control.value = val;
+			else if( number )  control.value = ( val === undefined || val === null || val === "" ) ? "" : Number( val );
+			else               control.value = ( val === undefined || val === null ) ? "" : val;
 		};
 		const addValueEvents = () => {
 			if( money ) {
@@ -174,13 +231,6 @@ export class TextInput {
 				+ newVal;
 		}
 		return '';
-	}
-	set tooltip( val ) {
-		const tooltip = document.createElement( "span" );
-		tooltip.className = "tooltip-text";
-		tooltip.textContent = val;
-		this.#binder.appendChild( tooltip );
-		this.#binder.classList.add( "has-tooltip" );
 	}
 }
 

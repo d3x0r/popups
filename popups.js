@@ -15,6 +15,7 @@
 
 import { Popup, createPopup, getPopupFromElement } from "./core/popup.js";
 import { Events } from "./core/events.js";
+import { Control } from "./core/control.js";
 import { ValueOfType } from "./core/value-of-type.js";
 import { utils } from "./core/utils.js";
 import { config } from "./core/config.js";
@@ -34,6 +35,7 @@ export {
 	createPopup,
 	getPopupFromElement,
 	Events,
+	Control,
 	ValueOfType,
 	utils,
 	config,
@@ -67,6 +69,7 @@ const existing = ( typeof window !== "undefined" && window.d3x0r && window.d3x0r
 
 const localPopups = {
 	Popup,
+	Control,
 	create: createPopup,
 	utils,
 	ValueOfType,

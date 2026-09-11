@@ -8,6 +8,7 @@ import { findEnclosingPopup } from "../core/popup-walk.js";
 import { registerControl } from "../core/registry.js";
 import { handleButtonEvents } from "../core/button-events.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
 // Re-export for existing imports `from "../controls/button.js"`.
 export { handleButtonEvents };
@@ -17,7 +18,7 @@ export { handleButtonEvents };
  * @property {string} [suffix]
  */
 
-export class Button {
+export class Button extends Control {
 	#button;
 	#inner;
 	/**
@@ -27,6 +28,7 @@ export class Button {
 	 * @param {ButtonOptions} [options]
 	 */
 	constructor( form, caption, onClick, options ) {
+		super();
 		const popup = findEnclosingPopup( form );
 		const suffix = ( popup ? popup.suffix || "" : "" ) + ( options?.suffix || "" );
 
@@ -58,13 +60,6 @@ export class Button {
 	set className( val ) { this.#button.className = val; }
 	get style()          { return this.#button.style; }
 
-	set tooltip( val ) {
-		const tooltip = document.createElement( "span" );
-		tooltip.className = "tooltip-text";
-		tooltip.textContent = val;
-		this.#button.appendChild( tooltip );
-		this.#button.classList.add( "has-tooltip" );
-	}
 }
 
 registerControl( "makeButton", Button );

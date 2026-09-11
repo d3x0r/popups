@@ -9,8 +9,9 @@ import { registerControl } from "../core/registry.js";
 import { setValue, getInputValue } from "../core/value-binding.js";
 import { strings } from "../core/strings.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class Slider {
+export class Slider extends Control {
 	#o;
 	#field;
 	#text;
@@ -30,6 +31,7 @@ export class Slider {
 	 * @param {((boundVal:number)=>number)}  [g]  Bound → slider transform.
 	 */
 	constructor( form, o, field, text, f, g ) {
+		super();
 		this.#o = o;
 		this.#field = field;
 		this.#text = text;

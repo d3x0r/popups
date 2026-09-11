@@ -12,12 +12,14 @@
 import { findEnclosingPopup } from "../core/popup-walk.js";
 import { registerControl } from "../core/registry.js";
 import { suffixed } from "../core/suffix.js";
+import { Control } from "../core/control.js";
 
-export class ZipInput {
+export class ZipInput extends Control {
 	#binder;
 	#control;
 
 	constructor( form, input, value ) {
+		super();
 		const popup = findEnclosingPopup( form );
 		const suffix = popup ? popup.suffix : '';
 		const initialValue = input[value];
@@ -52,6 +54,8 @@ export class ZipInput {
 
 	get value()      { return this.#control.value; }
 	set value( val ) { this.#control.value = val; }
+	get el()         { return this.#binder; }
+	get control()    { return this.#control; }
 }
 
 registerControl( "makeZipInput", ZipInput );
