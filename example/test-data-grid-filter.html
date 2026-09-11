@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<link rel="stylesheet" href="../dark-styles.css">
+	<title>DataGrid Filter Test</title>
+</head>
+<body>
+	<div id="grid"></div>
+	<output id="filter-event"></output>
+	<script type="module">
+		import { DataGrid } from "../controls/data-grid.js";
+
+		const data = { rows: [
+			{ name: "Alice", state: "running" },
+			{ name: "Bob", state: "stopped" },
+			{ name: "Carol", state: "running" },
+		] };
+		const grid = new DataGrid( document.querySelector( "#grid" ), data, "rows", {
+			edit: false,
+			filter: true,
+			columns: [
+				{ name: "Name", field: "name", type: { edit: false } },
+				{ name: "Status", field: "state", type: { edit: false, options: [
+					{ name: "Running", value: "running" },
+					{ name: "Stopped", value: "stopped" },
+				] } },
+				{ name: "Action", type: { edit: false, click() {}, text: "Open" } },
+			],
+		} );
+		grid.on( "filter", event => {
+			document.querySelector( "#filter-event" ).textContent = JSON.stringify( {
+				filters: event.filters,
+				matchedRows: event.matchedRows,
+			} );
+		} );
+	</script>
+</body>
+</html>
