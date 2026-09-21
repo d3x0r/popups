@@ -1169,7 +1169,8 @@ function makeCheckbox( form, o, field, text, opts )
 	var inputCountIncrement = document.createElement( "INPUT" );
 	inputCountIncrement.id = id;
 	inputCountIncrement.setAttribute( "type", "checkbox");
-	inputCountIncrement.className = "checkOption"+suffix + " rightJustify";
+	inputCountIncrement.className = "checkOption"+suffix;
+	if( !opts.left ) inputCountIncrement.classList.add( "rightJustify" );
 	inputCountIncrement.checked = initialValue;
 	//textDefault.
 	var onChange = [];
@@ -2891,7 +2892,7 @@ class SashPicker extends Popup{
 		const form = opts?.useSashForm || "pickSashForm.html";
 		import( opts?.sashScript || "pickSashForm.js" ).then( (sashModule)=>{
 			this.sashModule = sashModule;
-			sashModule.setForm( pickSashForm );
+			sashModule.setForm( this );
 		} ).catch( (err)=>{
 			console.log( "Sash form resulted with an error?" );
 		} );
@@ -2906,11 +2907,8 @@ class SashPicker extends Popup{
 			
 		} );
 		this.on( "ok", ()=>{
-			if( this.sashModule ) {
-				const choice = this.sashModule.getChoice();
-				if( this.promise ) this.promise.res( choice );
-			}else
-				if( this.promise ) this.promise.res( choices[0] );				
+			const choice = this.sashModule ? this.sashModule.getChoice() : null;
+			if( this.promise ) this.promise.res( choice || this.choices[0] );
 			this.hide();
 		} );
 		this.on( "cancel", ()=>{
@@ -2920,14 +2918,16 @@ class SashPicker extends Popup{
 
 	}
 	
-	show( choices ) {
-		this.reset();
+	show( choices, promise ) {
+		if( promise ) this.promise = promise;
+		this.on( "reset" );
 		this.choices = choices;
 		if( this.sashModule )
 			for( let choice of choices ) {
 				this.sashModule.addChoice( choice );
 			}
 		super.show();
+		this.center();
 	}
 }
 
@@ -2959,7 +2959,7 @@ function makeLoginForm( doLogin, opts  ) {
 	loginForm.pickSash = function(choices) {
 		const p = { p:null, res:null, rej:null };
 		p.p = new Promise( (res,rej)=>{p.res =res;p.rej=rej} );
-		if( !pickSashform ) {
+		if( !pickSashForm ) {
 			pickSashForm = new SashPicker( opts );
 			pickSashForm.on( "load", (form)=>{
 				fillChoices();
@@ -3071,24 +3071,26 @@ function fillFromURL(popup, url, opts) {
 	//console.log( "Base:", base );
 
 	//control.appendChild( shadow );
+	// Where the fetched HTML's relative references point.  Default: the origin
+	// the HTML came from, so a form pulled from another service keeps its own
+	// stylesheets, images and module imports instead of 404ing against the
+	// page that hosts it.  opts.origin overrides; "" leaves the text alone.
+	const origin = opts.origin === undefined ? base.origin : opts.origin;
+	const dir = base.href + "/";
+	const rebase = ( val )=>{
+		if( !val || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test( val ) ) return val;   // absolute, protocol-relative, anchor
+		if( val.startsWith( "/" ) ) return origin + val;                           // site-absolute
+		try { return new URL( val, dir ).href; } catch( err ) { return val; }      // relative to the HTML's directory
+	};
+
 	return fetch(url).then(response => {
 		return response.text().then( (text)=>{
-			if( opts.origin ) {
-				let n = 0;
-				while( n < text.length ) {
-					const k = text.indexOf( "from \"", n );
-					const j = text.indexOf( "href=", n );
-					const i = text.indexOf( "src=", n );
-					if( i < 0 && j < 0 && k < 0 ) break;
-					if( (i < 0 && j < 0) || (k >= 0 && ( i < 0 || k < i ) && ( j < 0 || k < j ) ) ) 
-						n = k+6;
-					else if( i < 0 || (j >= 0 && j < i) ) 
-						n = j+6;
-					else
-						n = i+5;
-					if( text[n] !== '/' || text[n] == '.' )
-						text = text.substring( 0, n ) + opts.origin + text.substring( n );
-				}
+			if( origin ) {
+				// href= / src= attributes, and import ... from "…" in inline modules
+				text = text.replace( /\b(href|src)(\s*=\s*)(["'])([^"']*)\3/gi,
+					( m, attr, eq, q, val )=>attr + eq + q + rebase( val ) + q );
+				text = text.replace( /\b(from\s+)(["'])([^"']*)\2/g,
+					( m, kw, q, val )=>kw + q + rebase( val ) + q );
 			}
 			shadow.innerHTML = text;
 			if( !opts.noDefaultStyle ){
