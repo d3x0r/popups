@@ -426,18 +426,18 @@ export class DataGrid extends Control {
 					if( this_.#sort.prior ) {
 						if( this_.#sort.prior === cellDef ) {
 							this_.#sort.prior.sort = !this_.#sort.prior.sort;
-							this_.#sort.prior.sortText.textContent = this_.#sort.prior.sort ? '▼' : '▲';
+							this_.#sort.prior.sortText.textContent = this_.#sort.prior.sort ? '▲' : '▼';
 						} else {
-							this_.#sort.prior.sortText.textContent = '▼';
+							this_.#sort.prior.sortText.textContent = '▲';
 							this_.#sort.prior.sortText.style.visibility = "hidden";
 							this_.#sort.prior = cellDef;
 							cellDef.sort = true;
-							this_.#sort.prior.sortText.textContent = '▼';
+							this_.#sort.prior.sortText.textContent = '▲';
 						}
 					} else {
 						this_.#sort.prior = cellDef;
 						cellDef.sort = true;
-						this_.#sort.prior.sortText.textContent = '▼';
+						this_.#sort.prior.sortText.textContent = '▲';
 					}
 					this_.#sort.prior.sortText.style.visibility = '';
 				}
@@ -774,7 +774,7 @@ export class DataGrid extends Control {
 				} else if( newCell.list ) {
 					fillOptions( newCell );
 				} else {
-					if( c.canEdit && c.textContent !== "" ) {
+					if( newCell.canEdit && c.textContent !== "" ) {
 						setValue( row, rowData, field, c.textContent, type );
 					}
 					newCell.refresh();

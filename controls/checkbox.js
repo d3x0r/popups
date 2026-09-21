@@ -78,6 +78,9 @@ export class Checkbox extends Control {
 		binder.addEventListener( "click", ( e ) => {
 			if( e.target === input ) return;
 			e.preventDefault();
+			// a disabled box ignores the browser's own click; the container's
+			// and label's toggles have to ignore it too.
+			if( input.disabled ) return;
 			o[field] = input.checked = !input.checked;
 			this.#onChange.forEach( cb => cb() );
 		} );
@@ -96,6 +99,7 @@ export class Checkbox extends Control {
 		label.addEventListener( "click", ( e ) => {
 			if( e.target === input ) return;
 			e.preventDefault();
+			if( input.disabled ) return;
 			setValue( null, o, field, !input.checked );
 			this.#onChange.forEach( cb => cb() );
 		} );
@@ -160,7 +164,10 @@ export class Checkbox extends Control {
 	}
 
 	get disabled()      { return this.#input.disabled; }
-	set disabled( val ) { this.#input.disabled = val; }
+	set disabled( val ) {
+		this.#input.disabled = !!val;
+		this.#binder.classList.toggle( "disabled", !!val );
+	}
 
 	changes() {
 		const newval = getInputValue( this.#o, this.#field );

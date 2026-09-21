@@ -369,13 +369,43 @@ span {
 				font-weight:bold;
 		}
 
-.noticeText {
+/*
+ * A notice is the last thing between an operator and something they cannot
+ * take back, usually on a touch screen across a room.  So it is deliberately
+ * large, and its Okay/Cancel are deliberately big targets.
+ *
+ * These used to be written `.noticeText` and `.noticeButtonText`, which match
+ * NOTHING: simple-notice.js emits "noticeText<suffix>-notice" on the text and
+ * "button-notice notice" on the buttons, so every rule below was dead and a
+ * notice rendered at the page's base size - 14px text and 21px tall buttons.
+ *
+ * Sized with clamp() against the viewport rather than in percentages: these
+ * sit inside frameContent-notice, which is itself 150%, and a percentage would
+ * compound with it differently depending on who opened the notice.
+ */
+[class^="noticeText"] {
 	font-family:sans-serif;
-	font-size:200%;
+	font-size:clamp( 20px, 3.2vh, 42px );
+	line-height:1.35;
+	display:block;
+	padding:0.4em 0.25em;
 }
-.noticeButtonText {
+
+button[class*="notice"].notice {
+	min-width:7em;
+	min-height:2em;
+	margin:0.5em 0.75em;
 	font-family:sans-serif;
-	font-size:200%;
+	font-size:clamp( 18px, 2.8vh, 34px );
+	border-radius:0.4em;
+	cursor:pointer;
+}
+
+button[class*="notice"].notice [class^="buttonInner"] {
+	font-family:sans-serif;
+	font-size:100%;
+	display:block;
+	padding:0.3em 1.2em;
 }
 
 [class^="popup-menu"] {
