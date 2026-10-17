@@ -107,7 +107,7 @@ body {
 	width:max-content;
 	height:max-content;
 	/*background-color:rgba(150, 150, 150, 0.75);*/
-	background: #566268;
+	background: #2e2e3f;
 	/*color:rgb(33, 0, 29);*/
 	color: #FFFFFF;
 	border-radius:10px;
@@ -160,7 +160,7 @@ body {
 [class^="frameContent"] {
 	margin:5px;
 	padding:0.5em;
-	color:#0dd;
+	color:#add;
 }
 
 [class^="formContent"] {
