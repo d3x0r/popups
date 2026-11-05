@@ -24,6 +24,65 @@ const SUB_LIFT = 10;
 /* Hover dwell before a submenu opens.  Without it, sweeping down a column of
    items strobes their submenus open and shut on the way past. */
 const SUB_DELAY = 250;
+/* Breathing room kept between a menu and the edge of the window. */
+const EDGE = 4;
+
+/**
+ * Fold a just-shown menu back inside the window.
+ *
+ * Only submenus used to do this, and only after the fact, so a root menu
+ * opened by a right-click near the bottom of the window ran off the bottom
+ * with no way to reach the items below the fold -- and a menu TALLER than the
+ * window (the editor's create-control tree is one) could not be made to fit by
+ * moving it at all.  Hence two different answers:
+ *
+ *   too tall  -> cap it at the window and let it scroll itself
+ *   off-screen -> slide it back, or for the horizontal, flip it to the other
+ *                 side of what it was opened against
+ *
+ * Flipping is right for the horizontal and wrong for the vertical: a menu
+ * opened at the pointer reads as hanging from it, and sliding keeps that,
+ * while a horizontal slide would lay the menu over the parent it came from.
+ *
+ * @param {HTMLElement} container
+ * @param {number} x  where it was asked to open
+ * @param {number} y
+ * @param {{flipAt?:number}} [opts]  x to right-align against when flipping;
+ *        a submenu passes its parent's left edge, so it opens to the left of
+ *        the parent rather than on top of it.
+ */
+function fitInWindow( container, x, y, opts ) {
+	const vw = window.innerWidth, vh = window.innerHeight;
+
+	// Measure unconstrained: a previous open may have left a cap on it.
+	container.style.maxHeight = "";
+	container.style.overflowY = "";
+
+	/*
+	 * The cap has to include the menu's own padding and border or the box
+	 * ends up taller than the cap by exactly those -- which is what puts the
+	 * last item back under the edge of the window.
+	 */
+	container.style.boxSizing = "border-box";
+
+	const room = vh - 2 * EDGE;
+	let h = container.getBoundingClientRect().height;
+	if( h > room ) {
+		container.style.maxHeight = room + "px";
+		container.style.overflowY = "auto";
+		container.style.top = EDGE + "px";
+		h = room;
+	} else if( y + h > vh - EDGE ) {
+		container.style.top = Math.max( EDGE, vh - EDGE - h ) + "px";
+	}
+
+	const w = container.getBoundingClientRect().width;
+	if( x + w > vw - EDGE ) {
+		const flip = ( opts && typeof opts.flipAt === "number" ? opts.flipAt : x ) - w;
+		container.style.left =
+			Math.max( EDGE, flip >= EDGE ? flip : vw - EDGE - w ) + "px";
+	}
+}
 
 /**
  * @typedef {object} PopupMenuOptions
@@ -38,7 +97,7 @@ const SUB_DELAY = 250;
  * @property {(text:string, cb:()=>void)=>void}               addItem
  * @property {(text:string)=>PopupMenu}                       addMenu     Add a submenu (hover to open).
  * @property {() => void}                                     separate    Insert a separator.
- * @property {(x:number, y:number, cb?:(arg:any)=>void)=>void} show
+ * @property {(x:number, y:number, cb?:(arg:any)=>void, opts?:{flipAt?:number})=>void} show
  * @property {(all?:boolean)=>void}                            hide        If `all`, cascade-close up to root.
  * @property {() => void}                                      reset       Clear all entries.
  */
@@ -140,16 +199,10 @@ export function createPopupMenu( opts ) {
 			const open = () => {
 				const pr = container.getBoundingClientRect();
 				const ir = item.getBoundingClientRect();
-				sub.show( pr.right + SUB_GAP, ir.top - SUB_LIFT, menu.cb );
-
-				// Now that it is laid out, fold it back inside the viewport.
-				const sr = sub.container.getBoundingClientRect();
-				if( sr.right > window.innerWidth )
-					sub.container.style.left =
-						Math.max( 0, pr.left - sr.width - SUB_GAP ) + "px";
-				if( sr.bottom > window.innerHeight )
-					sub.container.style.top =
-						Math.max( 0, window.innerHeight - sr.height ) + "px";
+				// Folding back inside the window is show()'s job now; what
+				// only a submenu knows is which edge to flip against.
+				sub.show( pr.right + SUB_GAP, ir.top - SUB_LIFT, menu.cb,
+				          { flipAt: pr.left - SUB_GAP } );
 
 				menu.pending = 0;
 				menu.subOpen = sub;
@@ -171,7 +224,7 @@ export function createPopupMenu( opts ) {
 			return sub;
 		},
 
-		show( x, y, cb ) {
+		show( x, y, cb, opts ) {
 			if( menu.parent ) menu.parent.subOpen = menu;
 			menu.cb = cb;
 			container.style.left = x + "px";
@@ -179,6 +232,8 @@ export function createPopupMenu( opts ) {
 			if( !container.matches( ":popover-open" ) ) {
 				container.showPopover();
 			}
+			// After showPopover: a hidden popover has no box to measure.
+			fitInWindow( container, x, y, opts );
 		},
 
 		hide( all ) {
@@ -202,6 +257,19 @@ export function createPopupMenu( opts ) {
 			menu.items.length = 0;
 			menu.subOpen = null;
 		},
+	} );
+
+	/*
+	 * Scrolling a capped menu slides its items out from under any submenu that
+	 * is open -- the submenu is fixed to the window, the item it belongs to is
+	 * not -- so close it and let the hover open it again where it now is.
+	 */
+	container.addEventListener( "scroll", () => {
+		menu.cancelPending();
+		if( menu.subOpen ) {
+			menu.subOpen.hide();
+			menu.subOpen = null;
+		}
 	} );
 
 	return menu;

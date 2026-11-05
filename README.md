@@ -163,9 +163,15 @@ This shows a data grid (table) with column headers; it shows a list of records i
 
 ### Menu
 
-This handles a rectangular popup menu (drop list) of items.  When it shows the dialog, it puts an invisible cover-all div on the page such that any mouse event outside of the popup is captured by the popup; making these modal.
+This handles a rectangular popup menu (drop list) of items.  Each menu is a `<div popover>` in the browser's top layer, so light-dismiss (a click outside) and ESC are handled natively; the invisible cover-all div the older implementation used is gone.  Submenus are DOM-nested inside their parent's container, which is what keeps opening one from dismissing the menu it came from.
 
 Often this sort of menu is triggered by a user right-clicking or control-clicking on a surface, and if another root menu is shown, others should already have gone away.
+
+`show( x, y, cb )` opens the menu at that point and then folds it back inside the window, so a right-click near an edge does not put half the items out of reach:
+
+- **Taller than the window** -- capped to the window height and given its own scrollbar.  A menu of control types can easily be longer than the screen, and no amount of moving it will make that fit.
+- **Off the bottom** -- slid up.  Not flipped: a menu opened at the pointer reads as hanging from it, and sliding keeps that.
+- **Off the right** -- flipped to the other side, right-aligned against the point it was opened at.  A submenu passes its parent's left edge as that point (`show`'s fourth argument, `{ flipAt }`), so it opens to the left of the parent instead of on top of it.
 
 ```
 const menu = popups.createMenu();
