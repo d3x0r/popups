@@ -86,8 +86,8 @@ export function addCaptionHandler( c, popup_ ) {
 					const pRect = state.frame.getBoundingClientRect();
 					const x = evt.x - pRect.left;
 					const y = evt.y - pRect.top;
-					state.frame.style.left = parseInt( state.frame.style.left ) + ( x - state.x );
-					state.frame.style.top  = parseInt( state.frame.style.top  ) + ( y - state.y );
+					state.frame.style.left = ( state.frame.offsetLeft + x - state.x ) + "px";
+					state.frame.style.top  = ( state.frame.offsetTop + y - state.y ) + "px";
 					if( state.frame.id ) {
 						localStorage.setItem( state.frame.id + "/x", popup.divFrame.style.left );
 						localStorage.setItem( state.frame.id + "/y", popup.divFrame.style.top );
@@ -98,8 +98,8 @@ export function addCaptionHandler( c, popup_ ) {
 					const pRect = state.frame.getBoundingClientRect();
 					const x = evt.x - pRect.left;
 					const y = evt.y - pRect.top;
-					state.frame.style.left = parseInt( state.frame.style.left ) + ( x - state.x );
-					state.frame.style.top  = parseInt( state.frame.style.top  ) + ( y - state.y );
+					state.frame.style.left = ( state.frame.offsetLeft + x - state.x ) + "px";
+					state.frame.style.top  = ( state.frame.offsetTop + y - state.y ) + "px";
 					if( state.frame.id ) {
 						localStorage.setItem( state.frame.id + "/x", popup.divFrame.style.left );
 						localStorage.setItem( state.frame.id + "/y", popup.divFrame.style.top );
@@ -113,6 +113,13 @@ export function addCaptionHandler( c, popup_ ) {
 			if( realTarget !== c && realTarget.parentNode !== c ) return;
 			if( !popup_.useMouse ) return;
 			if( globalMouseState.activeFrame ) return;
+			// Leave the browser's native bottom-corner resize grip alone.
+			const resizeStyle = getComputedStyle( state.frame );
+			if( resizeStyle.resize && resizeStyle.resize !== "none" ) {
+				const rect = state.frame.getBoundingClientRect();
+				const cornerX = resizeStyle.direction === "rtl" ? evt.clientX - rect.left : rect.right - evt.clientX;
+				if( cornerX >= 0 && cornerX <= 20 && evt.clientY >= rect.bottom - 20 && evt.clientY <= rect.bottom ) return;
+			}
 			const pRect = state.frame.getBoundingClientRect();
 			popupTracker.raise( popup );
 			state.x = evt.x - pRect.left;
@@ -121,8 +128,8 @@ export function addCaptionHandler( c, popup_ ) {
 			state.dragging = true;
 			if( !added ) {
 				added = true;
-				document.body.addEventListener( "mousemove", mouseMove );
-				document.body.addEventListener( "mouseup", mouseUp );
+				document.addEventListener( "mousemove", mouseMove );
+				document.addEventListener( "mouseup", mouseUp );
 			}
 		}
 		function mouseUp( evt ) {
@@ -131,8 +138,8 @@ export function addCaptionHandler( c, popup_ ) {
 			state.dragging = false;
 			if( added ) {
 				added = false;
-				document.body.removeEventListener( "mousemove", mouseMove );
-				document.body.removeEventListener( "mouseup", mouseUp );
+				document.removeEventListener( "mousemove", mouseMove );
+				document.removeEventListener( "mouseup", mouseUp );
 			}
 		}
 
@@ -148,7 +155,7 @@ export function addCaptionHandler( c, popup_ ) {
 				state.y = evt.touches[0].clientY - pRect.top;
 				state.dragging = true;
 			}
-		}, { passive: true } );
+		}, { passive: false } );
 		c.addEventListener( "touchmove", ( evt ) => {
 			if( !popup_.useMouse ) return;
 			if( state.dragging ) {
@@ -157,21 +164,21 @@ export function addCaptionHandler( c, popup_ ) {
 				const pRect = state.frame.getBoundingClientRect();
 				const x = points[0].clientX - pRect.left;
 				const y = points[0].clientY - pRect.top;
-				state.frame.style.left = parseInt( state.frame.style.left ) + ( x - state.x );
-				state.frame.style.top  = parseInt( state.frame.style.top  ) + ( y - state.y );
+				state.frame.style.left = ( state.frame.offsetLeft + x - state.x ) + "px";
+				state.frame.style.top  = ( state.frame.offsetTop + y - state.y ) + "px";
 				if( state.frame.id ) {
 					localStorage.setItem( state.frame.id + "/x", popup.divFrame.style.left );
 					localStorage.setItem( state.frame.id + "/y", popup.divFrame.style.top );
 				}
 			}
-		}, { passive: true } );
+		}, { passive: false } );
 		c.addEventListener( "touchend", ( evt ) => {
 			if( !popup_.useMouse ) return;
 			if( evt.target === c ) {
 				evt.preventDefault();
 				state.dragging = false;
 			}
-		}, { passive: true } );
+		}, { passive: false } );
 	}
 
 	if( config.defaultDrag ) {

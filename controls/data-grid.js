@@ -453,11 +453,8 @@ export class DataGrid extends Control {
 					this_.#rows.sort( ( a, b ) => {
 						if( !a.rowData ) return 1;
 						if( !b.rowData ) return -1;
-						const opts = header.type.options;
-						const aval = getInputValue( a.rowData, a.cells[header.idx].cell.field );
-						const bval = getInputValue( b.rowData, b.cells[header.idx].cell.field );
-						const aopt = opts.find( opt => opt.value == aval ).name;
-						const bopt = opts.find( opt => opt.value == bval ).name;
+						const aopt = a.cells[header.idx].filterText;
+						const bopt = b.cells[header.idx].filterText;
 						if( aopt > bopt ) return cellDef.sort ? 1 : -1;
 						if( aopt < bopt ) return cellDef.sort ? -1 : 1;
 						return 0;

@@ -1,7 +1,8 @@
 /**
  * @fileoverview Popover-API-backed popup menu. Replaces the legacy
  * mouseCatcher z-index hack: each menu container is a `<div popover="...">`
- * in the browser's top layer with native light-dismiss and ESC handling.
+ * in the browser's top layer.  Dismissal (press outside, ESC) is our own; see
+ * the note where the popover attribute is set.
  *
  * Submenus are DOM-nested inside their parent's container (even though
  * visually positioned elsewhere via fixed positioning). The popover stack
@@ -112,7 +113,18 @@ export function createPopupMenu( opts ) {
 
 	const container = document.createElement( "div" );
 	container.className = suffixed( "popup-menu", suffix );
-	container.setAttribute( "popover", keepOpen ? "manual" : "auto" );
+	/*
+	 * Always "manual": the top layer is what we want from the Popover API, its
+	 * light-dismiss is not.  Native light-dismiss fires on pointerUP when the
+	 * press and the release both landed outside the popover -- and a menu
+	 * raised from `contextmenu` on a Mac opens on the press, so the release of
+	 * that same press (delivered to whatever captured the pointer) closed the
+	 * menu the moment the button came up.  Safari showed it; any browser
+	 * whose contextmenu precedes the release can.  watchOutside() below
+	 * dismisses on a NEW press outside instead, which the opening gesture can
+	 * never be.
+	 */
+	container.setAttribute( "popover", "manual" );
 	// Positioned in JS via show(x,y); fixed so it floats wherever placed.
 	container.style.position = "fixed";
 
@@ -232,6 +244,7 @@ export function createPopupMenu( opts ) {
 			if( !container.matches( ":popover-open" ) ) {
 				container.showPopover();
 			}
+			if( !menu.parent && !keepOpen ) watchOutside( true );
 			// After showPopover: a hidden popover has no box to measure.
 			fitInWindow( container, x, y, opts );
 		},
@@ -248,6 +261,7 @@ export function createPopupMenu( opts ) {
 			if( container.matches( ":popover-open" ) ) {
 				container.hidePopover();
 			}
+			if( !menu.parent ) watchOutside( false );
 			if( all && menu.parent ) menu.parent.hide( all );
 		},
 
@@ -258,6 +272,28 @@ export function createPopupMenu( opts ) {
 			menu.subOpen = null;
 		},
 	} );
+
+	/*
+	 * Dismissal for a root menu: a press that starts outside it, or Escape.
+	 * Submenus are DOM-nested in their parent's container, so one contains()
+	 * on the root covers the whole chain.  Capture phase, so a control that
+	 * stops propagation cannot keep the menu up; the press itself still goes
+	 * through to whatever was under it, as native light-dismiss allowed.
+	 */
+	let watching = false;
+	const onOutsideDown = ( evt ) => {
+		if( !container.contains( /** @type {Node} */ ( evt.target ) ) ) menu.hide();
+	};
+	const onEscape = ( evt ) => {
+		if( evt.key === "Escape" ) menu.hide();
+	};
+	function watchOutside( on ) {
+		if( on === watching ) return;
+		watching = on;
+		const how = on ? "addEventListener" : "removeEventListener";
+		document[ how ]( "pointerdown", onOutsideDown, true );
+		document[ how ]( "keydown", onEscape, true );
+	}
 
 	/*
 	 * Scrolling a capped menu slides its items out from under any submenu that
