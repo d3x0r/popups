@@ -1,6 +1,6 @@
 {
   "name": "@d3x0r/popups2",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Simple popup windows using HTML controls.",
   "type": "module",
   "main": "popups.js",

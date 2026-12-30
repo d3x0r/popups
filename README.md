@@ -283,7 +283,12 @@ page which is being activated.
 
 
 ## Changelog
-- 1.0.113 (in progress)
+- 2.0.2 (in progress)
+- 2.0.1
+  - Misc control updates.
+- 2.0.0
+  - Split popups into separate modules for each control.
+  - Fixes some low level internal features like control suffixes in many cases.
 - 1.0.112
   - register popups in window.d3x0r.popups.
   - Minor additions like remove on list items, expose label of text field to be able to change the field text.
