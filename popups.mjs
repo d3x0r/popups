@@ -3075,12 +3075,27 @@ function fillFromURL(popup, url, opts) {
 	// the HTML came from, so a form pulled from another service keeps its own
 	// stylesheets, images and module imports instead of 404ing against the
 	// page that hosts it.  opts.origin overrides; "" leaves the text alone.
+	// opts.origin may be a real origin ("https://host:port") or just a path
+	// ("/common/bingo/flashboard/"); it is resolved as a URL and only its origin
+	// part is used.  Site-absolute references ("/a/b.js") are left exactly as
+	// written unless that origin differs from this page's, because the page
+	// already knows the overall structure; only a document fetched from another
+	// origin needs them pointed back at the host it came from.
 	const origin = opts.origin === undefined ? base.origin : opts.origin;
+	let originBase = null;
+	if( origin ) {
+		try { originBase = new URL( origin, base.href ).origin; } catch( err ) { originBase = null; }
+		if( !originBase || originBase === "null" ) originBase = base.origin;
+		if( originBase === here.origin ) originBase = null;   // same site; "/..." already resolves correctly
+	}
 	const dir = base.href + "/";
 	const rebase = ( val )=>{
 		if( !val || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test( val ) ) return val;   // absolute, protocol-relative, anchor
-		if( val.startsWith( "/" ) ) return origin + val;                           // site-absolute
-		try { return new URL( val, dir ).href; } catch( err ) { return val; }      // relative to the HTML's directory
+		try {
+			if( val.startsWith( "/" ) )                                             // site-absolute
+				return originBase ? new URL( val, originBase ).href : val;
+			return new URL( val, dir ).href;                                        // relative to the HTML's directory
+		} catch( err ) { return val; }
 	};
 
 	return fetch(url).then(response => {

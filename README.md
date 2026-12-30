@@ -277,7 +277,9 @@ page which is being activated.
 
 
 ## Changelog
-- 1.0.113 (in progress)
+- 1.0.114 (in progress)
+- 1.0.113
+  - Small updates
 - 1.0.112
   - register popups in window.d3x0r.popups.
   - Minor additions like remove on list items, expose label of text field to be able to change the field text.
